@@ -12,7 +12,7 @@ process.env.LV_E2E_DATA_A = dataA;
 process.env.LV_E2E_DATA_B = dataB;
 
 const server = (port: number, dataDir: string) => ({
-  command: `"${python}" -m app --port ${port} --data-dir "${dataDir}" --log-level warning`,
+  command: `"${python}" -m app --strict-port --port ${port} --data-dir "${dataDir}" --log-level warning`,
   cwd: backend,
   url: `http://127.0.0.1:${port}/api/health`,
   reuseExistingServer: false,
