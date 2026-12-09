@@ -13,11 +13,13 @@ set "CMD=%~1"
 if "%CMD%"=="" set "CMD=start"
 if not "%~1"=="" shift
 
-set "PY="
-if defined LIFEVAULT_PYTHON set "PY=%LIFEVAULT_PYTHON%"
-if not defined PY if exist "%BACKEND%\.venv\Scripts\python.exe" set "PY=%BACKEND%\.venv\Scripts\python.exe"
-if not defined PY (
-  where py >nul 2>nul && (set "PY=py -3") || (set "PY=python")
+rem PY_EXE is always quoted when used (paths may contain spaces); PY_ARGS stays separate.
+set "PY_EXE="
+set "PY_ARGS="
+if defined LIFEVAULT_PYTHON set "PY_EXE=%LIFEVAULT_PYTHON%"
+if not defined PY_EXE if exist "%BACKEND%\.venv\Scripts\python.exe" set "PY_EXE=%BACKEND%\.venv\Scripts\python.exe"
+if not defined PY_EXE (
+  where py >nul 2>nul && (set "PY_EXE=py" & set "PY_ARGS=-3") || (set "PY_EXE=python")
 )
 
 set "ARGS="
@@ -34,7 +36,7 @@ if not exist "%FRONTEND%\dist\index.html" (
   if /I "%CMD%"=="run" call :build_ui
 )
 pushd "%BACKEND%"
-%PY% -m app %CMD% %ARGS%
+"%PY_EXE%" %PY_ARGS% -m app %CMD% %ARGS%
 set "CODE=%ERRORLEVEL%"
 popd
 exit /b %CODE%
@@ -42,7 +44,7 @@ exit /b %CODE%
 :setup
 if not exist "%BACKEND%\.venv\Scripts\python.exe" (
   echo Creating backend\.venv...
-  %PY% -m venv "%BACKEND%\.venv" || exit /b 1
+  "%PY_EXE%" %PY_ARGS% -m venv "%BACKEND%\.venv" || exit /b 1
 )
 "%BACKEND%\.venv\Scripts\python.exe" -m pip install --upgrade pip >nul
 "%BACKEND%\.venv\Scripts\python.exe" -m pip install -e "%BACKEND%" || exit /b 1
@@ -51,6 +53,8 @@ echo Done. Start LifeVault with: lifevault start --open
 exit /b 0
 
 :build_ui
+rem Release bundles ship the web UI prebuilt and have no sources to build.
+if not exist "%FRONTEND%\package.json" exit /b 0
 where npm >nul 2>nul || (echo Node.js not found: skipping the web UI build. & exit /b 0)
 echo Building the web UI...
 pushd "%FRONTEND%"

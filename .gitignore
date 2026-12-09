@@ -29,3 +29,6 @@ test-results/
 test-artifacts/
 frontend/test-results/
 frontend/playwright-report/
+
+# Release archives
+release/

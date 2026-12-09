@@ -33,6 +33,9 @@ check_version() {
 }
 
 build_ui() {
+  if [[ ! -f "$FRONTEND/package.json" ]]; then
+    return  # release bundle: the web UI ships prebuilt
+  fi
   if ! command -v npm >/dev/null 2>&1; then
     echo "Node.js (npm) not found: skipping the web UI build. Install Node 20+ and run './lifevault setup'." >&2
     return

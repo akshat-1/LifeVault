@@ -25,7 +25,15 @@ function Check({ ok, pending, children }: { ok: boolean | null; pending?: boolea
           pending ? "bg-indigo-wash text-indigo" : ok === null ? "bg-paper-2 text-ink-faint" : ok ? "bg-sage-wash text-sage" : "bg-saffron-wash text-saffron",
         )}
       >
-        {pending ? <span className="h-2 w-2 animate-pulse rounded-full bg-indigo" /> : ok === false ? <span className="text-[11px] font-bold">!</span> : <IconCheck size={12} />}
+        {pending ? (
+          <span className="h-2 w-2 animate-pulse rounded-full bg-indigo" />
+        ) : ok === false ? (
+          <span className="text-[11px] font-bold">!</span>
+        ) : ok === null ? (
+          <span className="h-0.5 w-2 rounded bg-ink-faint" />
+        ) : (
+          <IconCheck size={12} />
+        )}
       </span>
       <span className="text-sm">{children}</span>
     </li>
