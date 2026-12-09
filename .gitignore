@@ -27,3 +27,5 @@ test-results/
 
 # Test artifacts
 test-artifacts/
+frontend/test-results/
+frontend/playwright-report/

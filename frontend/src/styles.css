@@ -1,0 +1,227 @@
+@import "tailwindcss";
+@import "@fontsource-variable/fraunces/full.css";
+@import "@fontsource-variable/inter-tight";
+@import "@fontsource-variable/jetbrains-mono";
+
+/*
+ * LifeVault: "night ledger / field journal".
+ * Paper and ink surfaces, a serif with a soft wonky voice for headings and figures,
+ * a tight humanist sans for UI, tabular numerals for money.
+ * Saffron = needs attention, sage = done, brick = overdue, ink-blue = links/focus.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-sans: "Inter Tight Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-paper: #f4efe6;
+  --color-paper-2: #ebe4d6;
+  --color-card: #fbf8f2;
+  --color-ink: #1e2430;
+  --color-ink-soft: #5a6170;
+  --color-ink-faint: #8a8f99;
+  --color-rule: #ddd4c3;
+  --color-saffron: #c97a12;
+  --color-saffron-wash: #f6e3c4;
+  --color-sage: #4f7a55;
+  --color-sage-wash: #dde8d8;
+  --color-brick: #a8432c;
+  --color-brick-wash: #f3d9cf;
+  --color-indigo: #34467a;
+  --color-indigo-wash: #dfe3ef;
+
+  --radius-card: 14px;
+  --shadow-card: 0 1px 0 rgb(30 36 48 / 0.04), 0 8px 24px -12px rgb(30 36 48 / 0.18);
+  --shadow-lift: 0 2px 0 rgb(30 36 48 / 0.05), 0 22px 48px -18px rgb(30 36 48 / 0.35);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] {
+  --color-paper: #0f131b;
+  --color-paper-2: #151a24;
+  --color-card: #19202c;
+  --color-ink: #ece5d8;
+  --color-ink-soft: #a7abb3;
+  --color-ink-faint: #737985;
+  --color-rule: #283041;
+  --color-saffron: #efa647;
+  --color-saffron-wash: #3a2c17;
+  --color-sage: #8fb894;
+  --color-sage-wash: #1f2d23;
+  --color-brick: #e4806a;
+  --color-brick-wash: #3b2019;
+  --color-indigo: #9fb0e6;
+  --color-indigo-wash: #222a42;
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3), 0 10px 30px -14px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 2px 0 rgb(0 0 0 / 0.3), 0 26px 60px -20px rgb(0 0 0 / 0.85);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    /* faint ledger ruling, like a notebook page */
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0 31px,
+      color-mix(in oklab, var(--color-rule) 45%, transparent) 31px 32px
+    );
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: var(--color-saffron-wash);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-indigo);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 96;
+    letter-spacing: -0.02em;
+  }
+  .display-quiet {
+    font-family: var(--font-display);
+    font-variation-settings: "SOFT" 50, "WONK" 0, "opsz" 24;
+  }
+  .figure {
+    font-family: var(--font-display);
+    font-variation-settings: "SOFT" 0, "opsz" 72;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.03em;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .eyebrow {
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--color-ink-faint);
+  }
+  .card {
+    background: var(--color-card);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 999px;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition:
+      transform 120ms var(--ease-out-soft),
+      background-color 160ms,
+      box-shadow 160ms;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.99);
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn-ink:hover:not(:disabled) {
+    box-shadow: var(--shadow-lift);
+  }
+  .btn-ghost {
+    color: var(--color-ink-soft);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+  }
+  .btn-line {
+    border: 1px solid var(--color-rule);
+    background: var(--color-card);
+  }
+  .btn-line:hover:not(:disabled) {
+    border-color: var(--color-ink-faint);
+  }
+  .btn-danger {
+    background: var(--color-brick);
+    color: var(--color-card);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+  }
+  .field {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--color-rule);
+    background: var(--color-card);
+    padding: 0.6rem 0.8rem;
+    font-size: 0.9375rem;
+    color: var(--color-ink);
+    transition: border-color 140ms, box-shadow 140ms;
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-indigo);
+    box-shadow: 0 0 0 3px var(--color-indigo-wash);
+  }
+  .field::placeholder {
+    color: var(--color-ink-faint);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4rem;
+    white-space: nowrap;
+  }
+  .hairline {
+    border-color: var(--color-rule);
+  }
+  /* perforated edge for ledger "tickets" */
+  .perforated {
+    background-image: radial-gradient(circle at 0 50%, var(--color-paper) 5px, transparent 5.5px);
+    background-size: 100% 14px;
+    background-repeat: repeat-y;
+    background-position: -1px 0;
+  }
+  .scroll-quiet {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-rule) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

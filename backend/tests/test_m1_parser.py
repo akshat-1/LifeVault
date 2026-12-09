@@ -57,6 +57,7 @@ CASES = [
     ("Fix #bug hours 50", dict(amount=None, bucket="work", tags=["bug"])),
     ("Weekly sync with #design team", dict(recurrence="weekly", bucket="work", tags=["design"])),
     ("Pick up laundry tomorrow", dict(due_date=d(2026, 12, 10), bucket="work", amount=None)),
+    ("Internet ₹999 due yesterday monthly", dict(due_date=d(2026, 12, 8), title="Internet", amount=999.0, recurrence="monthly")),
     ("#win got promoted", dict(bucket="win", status="pending", title="Got promoted")),
 ]  # fmt: skip
 

@@ -99,6 +99,7 @@ def _r_day_month(m: re.Match[str], today: date) -> date | None:
 def _r_relative_word(m: re.Match[str], today: date) -> date | None:
     word = re.sub(r"\s+", " ", m["w"].lower())
     offsets = {
+        "yesterday": -1,  # backfilling something already overdue
         "today": 0,
         "tonight": 0,
         "tomorrow": 1,
@@ -147,7 +148,8 @@ RULES: list[tuple[re.Pattern[str], Resolver]] = [
                 rf"(?P<mon>{_MONTH_RE})\b\.?(?:,?\s+(?P<y>\d{{4}})\b)?", re.I), _r_day_month),
     (re.compile(GLUE + rf"\b(?P<mon>{_MONTH_RE})\.?\s+(?P<d>\d{{1,2}})(?:st|nd|rd|th)?\b"
                 r"(?:,?\s+(?P<y>\d{4})\b)?", re.I), _r_day_month),
-    (re.compile(GLUE + r"\b(?P<w>day\s+after\s+tomorrow|today|tonight|tomorrow|tmrw|tmr)\b", re.I),
+    (re.compile(GLUE + r"\b(?P<w>day\s+after\s+tomorrow|yesterday|today|tonight|tomorrow|tmrw|tmr)"
+                r"\b", re.I),
      _r_relative_word),
     (re.compile(GLUE + rf"\bin\s+{_NUM}\s+(?P<unit>day|week|month|year)s?\b", re.I), _r_in_n),
     (re.compile(GLUE + r"\bnext\s+(?P<unit>week|month|year)\b", re.I), _r_next_period),
