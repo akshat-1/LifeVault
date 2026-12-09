@@ -167,7 +167,7 @@ class VaultManager:
             max_delay=self.settings.persist_max_delay_s,
             outer_lock=self._lock,
         )
-        session.on_commit.append(self._persister.mark_dirty)
+        session.on_persist.append(self._persister.mark_dirty)
         for hook in list(self.on_unlock):
             hook(session)
 

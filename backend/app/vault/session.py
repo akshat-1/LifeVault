@@ -27,8 +27,11 @@ class VaultSession:
         self.clock: Clock = clock or SystemClock()
         self.tz = tz or ZoneInfo("UTC")
         self.lock = threading.RLock()
+        # on_commit: user-data changes (drive sync). on_persist: any change, incl. local-only
+        # bookkeeping such as sync_state (drives the encrypted mirror write-back).
         self.on_commit: list[Callable[[], None]] = []
-        self.write_seq = 0
+        self.on_persist: list[Callable[[], None]] = []
+        self.write_seq = 0  # bumps on user-data commits only
         self._tx_depth = 0
         row = conn.execute("SELECT vault_id, device_id FROM sync_state WHERE id = 1").fetchone()
         if row is None:
@@ -71,8 +74,12 @@ class VaultSession:
             yield self.conn
 
     @contextmanager
-    def tx(self) -> Iterator[sqlite3.Connection]:
-        """Write transaction (BEGIN IMMEDIATE). Nested calls join the outer transaction."""
+    def tx(self, *, local_only: bool = False) -> Iterator[sqlite3.Connection]:
+        """Write transaction (BEGIN IMMEDIATE). Nested calls join the outer transaction.
+
+        ``local_only`` marks device bookkeeping (sync_state): it is persisted to the mirror
+        but does not count as a data change, so it never schedules a sync by itself.
+        """
         with self.lock:
             if self._tx_depth:
                 self._tx_depth += 1
@@ -90,11 +97,15 @@ class VaultSession:
                 raise
             else:
                 self.conn.execute("COMMIT")
-                self.write_seq += 1
+                if not local_only:
+                    self.write_seq += 1
             finally:
                 self._tx_depth = 0
-        for hook in list(self.on_commit):
+        for hook in list(self.on_persist):
             hook()
+        if not local_only:
+            for hook in list(self.on_commit):
+                hook()
 
     def serialize(self) -> bytes:
         """Atomic, consistent snapshot of the whole DB (replaces VACUUM INTO)."""
