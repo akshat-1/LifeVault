@@ -5,15 +5,28 @@ from __future__ import annotations
 import sqlite3
 from importlib import resources
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def _schema_v1() -> str:
     return resources.files("app.db").joinpath("schema.sql").read_text(encoding="utf-8")
 
 
+def _v2_provider_config() -> str:
+    # Non-secret, per-device BYOS settings (bucket, endpoint, folder, client_id). Secrets live
+    # in the OS keyring. Local-only: stripped from every uploaded or exported snapshot.
+    return """
+    CREATE TABLE sync_provider_config (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        provider_id TEXT NOT NULL,
+        config_json TEXT NOT NULL DEFAULT '{}',
+        updated_at TEXT NOT NULL
+    )
+    """
+
+
 # Index i holds the SQL that upgrades user_version i -> i + 1.
-MIGRATIONS = [_schema_v1]
+MIGRATIONS = [_schema_v1, _v2_provider_config]
 
 
 class SchemaTooNew(RuntimeError):
