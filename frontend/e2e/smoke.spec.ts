@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -117,4 +117,23 @@ test("create → capture → attach → pay → done → lock → export → col
   ]);
   expect(readFileSync(await att.path()).toString()).toBe("Rent receipt, December\n".repeat(20));
   await storageIsEmpty(page);
+
+  // 9. Quit from the UI: a final save, then the service really stops.
+  await page.keyboard.press("Escape");
+  await page.getByTestId("quit").click();
+  await expect(page.getByTestId("quit-checks")).toContainText("saved on this device");
+  await page.getByTestId("confirm-quit").click();
+  await expect(page.getByTestId("stopped")).toContainText("Everything was saved");
+  await expect
+    .poll(async () => {
+      try {
+        return (await page.request.get(`${DEVICE_B}/api/health`, { timeout: 1000 })).status();
+      } catch {
+        return "down";
+      }
+    }, { timeout: 15_000 })
+    .toBe("down");
+  const runtimeB = join(process.env.LV_E2E_DATA_B!, "runtime.json");
+  expect(existsSync(runtimeB)).toBe(false);
+  expect(readFileSync(join(process.env.LV_E2E_DATA_B!, "vault.pvault")).subarray(0, 4).toString()).toBe("PVLT");
 });

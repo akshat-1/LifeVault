@@ -3,10 +3,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { api, onVaultLocked } from "./api/client";
 import { keys, syncNow, useVaultStatus } from "./api/hooks";
-import type { VaultStatus } from "./api/types";
-import { IconArchive, IconLock, IconMoon, IconPlus, IconPulse, IconSearch, IconStream, IconSun, IconVault } from "./components/Icons";
+import type { QuitResult, VaultStatus } from "./api/types";
+import { IconArchive, IconLock, IconMoon, IconPlus, IconPower, IconPulse, IconSearch, IconStream, IconSun, IconVault } from "./components/Icons";
 import { ItemSheet } from "./components/ItemSheet";
 import { OmniBar } from "./components/OmniBar";
+import { QuitDialog, StoppedScreen } from "./components/QuitDialog";
 import { UiProvider } from "./components/ui";
 import { agoLabel } from "./lib/time";
 import { cx, isMac } from "./lib/util";
@@ -62,7 +63,7 @@ function useTheme() {
   return [dark, () => setDark((d) => !d)] as const;
 }
 
-function Shell({ status, onLock }: { status: VaultStatus; onLock: () => void }) {
+function Shell({ status, onLock, onQuit }: { status: VaultStatus; onLock: () => void; onQuit: () => void }) {
   const [tab, setTab] = useState<Tab>("pulse");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [seed, setSeed] = useState<string | undefined>();
@@ -120,6 +121,7 @@ function Shell({ status, onLock }: { status: VaultStatus; onLock: () => void }) 
               <button className="btn btn-ghost !p-2" onClick={() => openCapture("/")} aria-label="Search"><IconSearch size={18} /></button>
               <button className="btn btn-ghost !p-2" onClick={toggleTheme} aria-label="Toggle theme">{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
               <button className="btn btn-ghost !p-2" onClick={onLock} aria-label="Lock vault" data-testid="lock"><IconLock size={18} /></button>
+              <button className="btn btn-ghost !p-2 hover:!text-brick" onClick={onQuit} aria-label="Quit LifeVault" title="Quit LifeVault" data-testid="quit"><IconPower size={18} /></button>
             </div>
           </div>
         </nav>
@@ -131,6 +133,7 @@ function Shell({ status, onLock }: { status: VaultStatus; onLock: () => void }) 
               <SyncPill status={status} />
               <button className="btn btn-ghost !p-2" onClick={toggleTheme} aria-label="Toggle theme">{dark ? <IconSun size={18} /> : <IconMoon size={18} />}</button>
               <button className="btn btn-ghost !p-2" onClick={onLock} aria-label="Lock vault"><IconLock size={18} /></button>
+              <button className="btn btn-ghost !p-2" onClick={onQuit} aria-label="Quit LifeVault"><IconPower size={18} /></button>
             </div>
           </div>
           <AnimatePresence mode="wait">
@@ -138,7 +141,7 @@ function Shell({ status, onLock }: { status: VaultStatus; onLock: () => void }) 
               {tab === "pulse" && <Pulse />}
               {tab === "stream" && <Stream />}
               {tab === "done" && <DoneVault />}
-              {tab === "vault" && <VaultPanel onLock={onLock} />}
+              {tab === "vault" && <VaultPanel onLock={onLock} onQuit={onQuit} />}
             </motion.div>
           </AnimatePresence>
         </main>
@@ -165,7 +168,9 @@ function Shell({ status, onLock }: { status: VaultStatus; onLock: () => void }) 
 
 export default function App() {
   const qc = useQueryClient();
-  const status = useVaultStatus();
+  const [stopped, setStopped] = useState<QuitResult | null>(null);
+  const [quitOpen, setQuitOpen] = useState(false);
+  const status = useVaultStatus(!stopped);
 
   /** Drop every cached decrypted value, keeping only the (non-secret) vault status. */
   const forget = useCallback(() => {
@@ -180,6 +185,19 @@ export default function App() {
     forget();
   }, [forget]);
 
+  const quitDialog = (
+    <QuitDialog
+      open={quitOpen}
+      onOpenChange={setQuitOpen}
+      onStopped={(r) => {
+        qc.clear();
+        setQuitOpen(false);
+        setStopped(r);
+      }}
+    />
+  );
+
+  if (stopped) return <StoppedScreen result={stopped} />;
   if (status.isError) {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
@@ -191,6 +209,14 @@ export default function App() {
     );
   }
   if (!status.data) return <div className="min-h-dvh" />;
-  if (status.data.locked) return <Gate status={status.data} onUnlocked={() => { qc.clear(); void status.refetch(); }} />;
-  return <Shell status={status.data} onLock={() => void lock()} />;
+  return (
+    <>
+      {status.data.locked ? (
+        <Gate status={status.data} onUnlocked={() => { qc.clear(); void status.refetch(); }} onQuit={() => setQuitOpen(true)} />
+      ) : (
+        <Shell status={status.data} onLock={() => void lock()} onQuit={() => setQuitOpen(true)} />
+      )}
+      {quitDialog}
+    </>
+  );
 }

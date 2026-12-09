@@ -22,11 +22,12 @@ export const keys = {
   sync: ["sync-config"] as const,
 };
 
-export function useVaultStatus() {
+export function useVaultStatus(enabled = true) {
   return useQuery({
     queryKey: keys.status,
     queryFn: ({ signal }) => api.get<VaultStatus>("/api/vault/status", signal),
     refetchInterval: 5000,
+    enabled,
   });
 }
 

@@ -19,7 +19,7 @@ from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
-from app.api import items, reports, sync, vault
+from app.api import items, reports, sync, system, vault
 from app.api.security import GuardMiddleware, LockedMiddleware, allowed_hosts
 from app.config import Settings, load_settings, self_check
 from app.db.connection import SchemaTooNew
@@ -108,7 +108,7 @@ def create_app(
     async def schema_error(_: Request, exc: SchemaTooNew) -> JSONResponse:
         return JSONResponse({"detail": str(exc), "error": "SchemaTooNew"}, status_code=409)
 
-    for router in (vault.router, items.router, reports.router, sync.router):
+    for router in (vault.router, items.router, reports.router, sync.router, system.router):
         app.include_router(router)
 
     @app.get("/api/health")

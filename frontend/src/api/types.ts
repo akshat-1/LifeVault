@@ -153,3 +153,23 @@ export interface SyncRunResult {
   rev: number | null;
   message: string | null;
 }
+
+export interface SaveState {
+  locked: boolean;
+  initialized: boolean;
+  unsaved_local_changes: boolean;
+  sync: {
+    configured: boolean;
+    provider_id: string | null;
+    pending_changes: boolean;
+    status: SyncState;
+    last_synced_at: string | null;
+    error: string | null;
+  };
+}
+
+export interface QuitResult {
+  stopping: true;
+  saved_locally: true;
+  synced: boolean | null;
+}

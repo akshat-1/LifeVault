@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# LifeVault launcher for Linux and macOS.
+#
+#   ./lifevault setup                 create backend/.venv, install, build the web UI
+#   ./lifevault start [--open]        run in the background, print the URL
+#   ./lifevault stop [--force]        save, sync and stop
+#   ./lifevault restart | status | open | logs
+#   ./lifevault run                   foreground (Ctrl+C to stop)
+#
+# Any other option (--port, --data-dir, --strict-port, ...) is passed through.
+# Python: $LIFEVAULT_PYTHON, else backend/.venv, else python3 (3.11+).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKEND="$ROOT/backend"
+FRONTEND="$ROOT/frontend"
+
+find_python() {
+  if [[ -n "${LIFEVAULT_PYTHON:-}" ]]; then echo "$LIFEVAULT_PYTHON"; return; fi
+  if [[ -x "$BACKEND/.venv/bin/python" ]]; then echo "$BACKEND/.venv/bin/python"; return; fi
+  for candidate in python3.13 python3.12 python3.11 python3; do
+    if command -v "$candidate" >/dev/null 2>&1; then echo "$candidate"; return; fi
+  done
+  echo "LifeVault needs Python 3.11 or newer. Install it, or set LIFEVAULT_PYTHON." >&2
+  exit 1
+}
+
+check_version() {
+  "$1" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' || {
+    echo "LifeVault needs Python 3.11+; $1 is $("$1" -V 2>&1)." >&2
+    exit 1
+  }
+}
+
+build_ui() {
+  if ! command -v npm >/dev/null 2>&1; then
+    echo "Node.js (npm) not found: skipping the web UI build. Install Node 20+ and run './lifevault setup'." >&2
+    return
+  fi
+  echo "Building the web UI…"
+  (cd "$FRONTEND" && npm ci --no-audit --no-fund && npm run build)
+}
+
+cmd="${1:-start}"
+[[ $# -gt 0 ]] && shift
+
+case "$cmd" in
+  setup)
+    base="$(find_python)"; check_version "$base"
+    if [[ ! -x "$BACKEND/.venv/bin/python" ]]; then
+      echo "Creating backend/.venv with $base…"
+      "$base" -m venv "$BACKEND/.venv"
+    fi
+    "$BACKEND/.venv/bin/python" -m pip install --upgrade pip >/dev/null
+    "$BACKEND/.venv/bin/python" -m pip install -e "$BACKEND"
+    build_ui
+    echo "Done. Start LifeVault with: ./lifevault start --open"
+    ;;
+  logs)
+    py="$(find_python)"
+    log="$(cd "$BACKEND" && "$py" -c 'from app.config import load_settings; from app.daemon import log_path; print(log_path(load_settings().data_dir))')"
+    exec tail -n 100 -f "$log"
+    ;;
+  start|stop|restart|status|open|run)
+    py="$(find_python)"; check_version "$py"
+    if [[ "$cmd" =~ ^(start|restart|run)$ && ! -f "$FRONTEND/dist/index.html" ]]; then build_ui; fi
+    cd "$BACKEND"
+    exec "$py" -m app "$cmd" "$@"
+    ;;
+  -h|--help|help)
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+  *)
+    echo "Unknown command '$cmd'. Try: ./lifevault help" >&2
+    exit 2
+    ;;
+esac

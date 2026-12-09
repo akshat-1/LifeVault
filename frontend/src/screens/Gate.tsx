@@ -104,7 +104,7 @@ function RevealKey({ masterKey, onDone }: { masterKey: string; onDone: () => voi
   );
 }
 
-export function Gate({ status, onUnlocked }: { status: VaultStatus; onUnlocked: () => void }) {
+export function Gate({ status, onUnlocked, onQuit }: { status: VaultStatus; onUnlocked: () => void; onQuit: () => void }) {
   const [mode, setMode] = useState<Mode>(status.initialized ? "unlock" : "create");
   const [usePass, setUsePass] = useState(status.has_passphrase_slot);
   const [key, setKey] = useState("");
@@ -270,6 +270,7 @@ export function Gate({ status, onUnlocked }: { status: VaultStatus; onUnlocked: 
             {mode !== "unlock" && status.initialized && <button className="hover:text-ink" onClick={() => switchMode("unlock")}>Unlock this vault</button>}
             {mode !== "create" && !status.initialized && <button className="hover:text-ink" onClick={() => switchMode("create")}>Create a new vault</button>}
             {mode !== "import" && <button className="hover:text-ink" onClick={() => switchMode("import")} data-testid="goto-import">Import from a .pvault file</button>}
+            <button className="hover:text-brick" onClick={onQuit} data-testid="gate-quit">Quit</button>
           </div>
         )}
       </div>

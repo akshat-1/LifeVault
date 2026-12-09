@@ -159,6 +159,12 @@ class VaultManager:
         if self._persister is not None:
             self._persister.flush()
 
+    @property
+    def has_unsaved_changes(self) -> bool:
+        """True while some committed write has not yet reached the encrypted mirror."""
+        persister = self._persister
+        return persister is not None and persister.dirty
+
     def _activate(self, session: VaultSession, dek: bytearray, slots: list[dict[str, Any]]) -> None:
         self._session, self._dek, self._slots = session, dek, list(slots)
         self._persister = Persister(

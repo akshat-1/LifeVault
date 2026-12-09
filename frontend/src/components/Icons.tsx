@@ -77,3 +77,6 @@ export const IconFile = (p: P) => (
 export const IconRepeat = (p: P) => (
   <svg {...base(p)}><path d="M17 3.5 20 6.5l-3 3" /><path d="M4 11V9.5a3 3 0 0 1 3-3h13M7 20.5l-3-3 3-3" /><path d="M20 13v1.5a3 3 0 0 1-3 3H4" /></svg>
 );
+export const IconPower = (p: P) => (
+  <svg {...base(p)}><path d="M12 3.5v8" /><path d="M7 6.3a7.5 7.5 0 1 0 10 0" /></svg>
+);

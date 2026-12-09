@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ApiError, api, request } from "../api/client";
 import { keys, syncNow, useSyncConfig, useVaultStatus } from "../api/hooks";
 import type { ProviderId } from "../api/types";
-import { IconCloud, IconDownload, IconKey, IconLock } from "../components/Icons";
+import { IconCloud, IconDownload, IconKey, IconLock, IconPower } from "../components/Icons";
 import { Confirm, Field, Modal, useUi } from "../components/ui";
 import { formatBytes } from "../lib/money";
 import { agoLabel } from "../lib/time";
@@ -92,7 +92,7 @@ function SyncSetup({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function VaultPanel({ onLock }: { onLock: () => void }) {
+export function VaultPanel({ onLock, onQuit }: { onLock: () => void; onQuit: () => void }) {
   const status = useVaultStatus();
   const sync = useSyncConfig();
   const { toast } = useUi();
@@ -211,9 +211,12 @@ export function VaultPanel({ onLock }: { onLock: () => void }) {
         <section className="card p-5">
           <div className="mb-3 flex items-center gap-2"><IconLock className="text-ink-soft" /><h2 className="display text-xl">Session</h2></div>
           <p className="mb-3 text-sm text-ink-soft">
-            Locks automatically after {s?.idle_lock_minutes ?? 15} minutes idle. Locking writes the encrypted mirror and wipes the key from memory.
+            Locks automatically after {s?.idle_lock_minutes ?? 15} minutes idle. Locking writes the encrypted mirror and wipes the key from memory. Quit also stops the background service, after a final save and sync.
           </p>
-          <button className="btn btn-ink" onClick={onLock}><IconLock size={16} /> Lock now</button>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-ink" onClick={onLock}><IconLock size={16} /> Lock now</button>
+            <button className="btn btn-line" onClick={onQuit}><IconPower size={16} /> Quit LifeVault</button>
+          </div>
         </section>
       </div>
 

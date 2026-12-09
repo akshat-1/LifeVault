@@ -76,7 +76,7 @@ class GuardMiddleware(BaseHTTPMiddleware):
 
 
 class LockedMiddleware(BaseHTTPMiddleware):
-    """Every /api route outside /api/vault/ answers 423 while the vault is locked."""
+    """Every /api route outside /api/vault/ and /api/system/ answers 423 while locked."""
 
     def __init__(self, app: ASGIApp, is_unlocked: Callable[[], bool]) -> None:
         super().__init__(app)
@@ -86,7 +86,9 @@ class LockedMiddleware(BaseHTTPMiddleware):
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         path = request.url.path
-        gated = path.startswith("/api/") and not path.startswith(("/api/vault/", "/api/health"))
+        gated = path.startswith("/api/") and not path.startswith(
+            ("/api/vault/", "/api/system/", "/api/health")
+        )
         if gated and not self.is_unlocked():
             return JSONResponse({"detail": "vault is locked"}, status_code=423)
         return await call_next(request)
