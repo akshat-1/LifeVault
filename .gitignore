@@ -1,0 +1,29 @@
+# LifeVault runtime data & secrets — never commit
+*.db
+*.db-wal
+*.db-shm
+*.pvault
+*.key
+*.lvkey.txt
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Frontend
+node_modules/
+frontend/dist/
+playwright-report/
+test-results/
+
+# Test artifacts
+test-artifacts/
