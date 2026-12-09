@@ -37,6 +37,13 @@ class Settings:
     persist_max_delay_s: float = 2.0
     sync_debounce_s: float = 4.0
     tombstone_retention_days: int = 90
+    sync_poll_s: float = 60.0
+    import_limit_bytes: int = 2048 * MiB
+    desktop_notifications: bool = False
+    allow_remote: bool = False
+    # Extra browser origins allowed to call the API (e.g. the Vite dev server).
+    dev_origins: tuple[str, ...] = ()
+    static_dir: Path | None = None
     user_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("UTC"))
 
     @property
@@ -52,6 +59,16 @@ class Settings:
         return self.data_dir / "tmp"
 
 
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def _static_dir(value: str | None) -> Path | None:
+    if value:
+        return Path(value)
+    built = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    return built if built.is_dir() else None
+
+
 def load_settings(**overrides: object) -> Settings:
     env = os.environ
     data_dir = Path(
@@ -63,6 +80,9 @@ def load_settings(**overrides: object) -> Settings:
         "port": int(env.get("LIFEVAULT_PORT", "8765")),
         "attachment_limit_bytes": int(env.get("LIFEVAULT_ATTACHMENT_LIMIT_MB", "25")) * MiB,
         "user_tz": _resolve_tz(env.get("LIFEVAULT_TZ")),
+        "dev_origins": tuple(o for o in env.get("LIFEVAULT_DEV_ORIGINS", "").split(",") if o),
+        "desktop_notifications": env.get("LIFEVAULT_NOTIFY", "") == "1",
+        "static_dir": _static_dir(env.get("LIFEVAULT_STATIC_DIR")),
     }
     values.update(overrides)
     return Settings(**values)  # type: ignore[arg-type]
